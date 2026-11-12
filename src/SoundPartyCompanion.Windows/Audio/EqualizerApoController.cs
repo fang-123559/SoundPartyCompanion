@@ -14,6 +14,7 @@ public sealed class EqualizerApoController : ISpeakerEqualizer
     private const string DisableSystemEffects = "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5";
     private const string ApoPostMixClass = "{ec1cc9ce-faed-4822-828a-82a81a6f018f}";
     private readonly object _gate = new();
+    private readonly EqualizerApoSetup _setup = new();
 
     public SpeakerEqualizerState Read(AudioEndpointDescriptor endpoint) => Access(endpoint, null, null);
 
@@ -23,6 +24,34 @@ public sealed class EqualizerApoController : ISpeakerEqualizer
         return Access(endpoint, profile, revision);
     }
 
+    public SpeakerEqualizerState Enable(AudioEndpointDescriptor endpoint)
+    {
+        var state = Read(endpoint);
+        if (state.Availability is SpeakerEqualizerAvailability.ApoNotInstalled or SpeakerEqualizerAvailability.ApoNotEnabledForOutput)
+        {
+            if (!TryGetEndpointId(endpoint, out var id))
+                return SpeakerEqualizerState.Unavailable(SpeakerEqualizerAvailability.NoStereoOutput);
+
+            var result = _setup.Run(id);
+            if (result != SpeakerEqualizerAvailability.Ready)
+                return SpeakerEqualizerState.Unavailable(result);
+
+            state = Read(endpoint);
+        }
+
+        if (state.Availability != SpeakerEqualizerAvailability.Ready || state.Revision is null)
+            return state;
+        return Apply(endpoint, state.Profile with { Enabled = true }, state.Revision);
+    }
+
+    internal static bool TryGetEndpointId(AudioEndpointDescriptor endpoint, out Guid id)
+    {
+        id = default;
+        return endpoint is { Direction: AudioEndpointDirection.Render, Kind: SpeakerAudioEndpointKind.A2dpRender, IsActive: true } &&
+               endpoint.EndpointId.StartsWith(RenderPrefix, StringComparison.Ordinal) &&
+               Guid.TryParseExact(endpoint.EndpointId.AsSpan(RenderPrefix.Length), "B", out id);
+    }
+
     private SpeakerEqualizerState Access(
         AudioEndpointDescriptor endpoint, SpeakerEqualizerProfile? profile, string? revision)
     {
@@ -30,9 +59,7 @@ public sealed class EqualizerApoController : ISpeakerEqualizer
         {
             try
             {
-                if (endpoint is not { Direction: AudioEndpointDirection.Render, Kind: SpeakerAudioEndpointKind.A2dpRender, IsActive: true } ||
-                    !endpoint.EndpointId.StartsWith(RenderPrefix, StringComparison.Ordinal) ||
-                    !Guid.TryParseExact(endpoint.EndpointId.AsSpan(RenderPrefix.Length), "B", out var id))
+                if (!TryGetEndpointId(endpoint, out var id))
                 {
                     return SpeakerEqualizerState.Unavailable(SpeakerEqualizerAvailability.NoStereoOutput);
                 }

@@ -45,6 +45,10 @@ Source: "..\artifacts\publish\win-x64\licenses\windowsdesktop-THIRD-PARTY-NOTICE
 Source: "..\artifacts\publish\win-x64\licenses\inno-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\artifacts\publish\win-x64\licenses\windows-sdk-license.rtf"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\artifacts\publish\win-x64\licenses\cswinrt-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\artifacts\publish\win-x64\licenses\EqualizerAPO-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\artifacts\publish\win-x64\licenses\FFTW-COPYING.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\artifacts\publish\win-x64\licenses\libsndfile-COPYING.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\artifacts\publish\win-x64\equalizer-apo\SoundPartyCompanion.EqualizerSetup.exe"; DestDir: "{app}\equalizer-apo"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

@@ -772,6 +772,20 @@
                                            Text="{Binding Status}"
                                            TextWrapping="Wrap"
                                            AutomationProperties.LiveSetting="Polite" />
+                                <Button Margin="0,6,0,0"
+                                        Content="启用均衡器"
+                                        Command="{Binding EnableSetupCommand}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource OutputButtonStyle}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding NeedsSetup}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                                 <StackPanel Margin="0,6,0,0" IsEnabled="{Binding CanEdit}">
                                     <CheckBox Content="启用均衡器"
                                               Foreground="{StaticResource TextPrimaryBrush}"

@@ -22,7 +22,10 @@ public enum SpeakerEqualizerAvailability
     ApoNotEnabledForOutput,
     ConfigurationUnavailable,
     ConfigurationReadOnly,
-    ConfigurationChanged
+    ConfigurationChanged,
+    SetupNotBundled,
+    SetupCancelled,
+    SetupFailed
 }
 
 public sealed record SpeakerEqualizerState(
@@ -39,4 +42,6 @@ public interface ISpeakerEqualizer
     SpeakerEqualizerState Read(AudioEndpointDescriptor endpoint);
 
     SpeakerEqualizerState Apply(AudioEndpointDescriptor endpoint, SpeakerEqualizerProfile profile, string revision);
+
+    SpeakerEqualizerState Enable(AudioEndpointDescriptor endpoint);
 }
