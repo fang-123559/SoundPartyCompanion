@@ -82,7 +82,8 @@ public partial class App : System.Windows.Application
             mediaController,
             settingsStore,
             startupManager,
-            initialSettings);
+            initialSettings,
+            new EqualizerApoController());
         _connectionViewModel.SettingsRequested += HandleSettingsRequested;
         _connectionViewModel.PresentationSettingsChanged += HandlePresentationSettingsChanged;
         _connectionViewModel.BluetoothSettingsRequested += HandleBluetoothSettingsRequested;
