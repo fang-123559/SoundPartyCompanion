@@ -4,6 +4,14 @@
 
 **推荐下载 v0.1.3** · [Windows x64 安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.3/SoundPartyCompanion-Setup-0.1.3-win-x64.exe) · [夸克网盘 ZIP](https://pan.quark.cn/s/b9c13da5d6ff) · [SHA256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.3/SoundPartyCompanion-Setup-0.1.3-win-x64.exe.sha256) · [发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.3)
 
+### 产品演示
+
+36 秒横屏宣传片《听见留白》展示小米蓝牙音箱 Pro 在 Windows 桌面上的电量、音量调节、媒体播放和连接状态。
+
+[![Sound Party Companion 展开组件、调音量和暂停播放的片段预览](https://raw.githubusercontent.com/fang-123559/SoundPartyCompanion/2f6f9537f9f23a3912921f178c177c8ce9c6d99a/SoundPartyCompanion-v0.1.3-README-preview.webp)](https://github.com/fang-123559/SoundPartyCompanion/raw/2f6f9537f9f23a3912921f178c177c8ce9c6d99a/SoundPartyCompanion-v0.1.3-Promo-16x9.mp4)
+
+[下载完整 36 秒横屏宣传片（1080p MP4）](https://github.com/fang-123559/SoundPartyCompanion/raw/2f6f9537f9f23a3912921f178c177c8ce9c6d99a/SoundPartyCompanion-v0.1.3-Promo-16x9.mp4)
+
 ### 实机界面
 
 | 紧凑卡片 · 等待音频连接 | 展开面板 · 音量就绪 |
