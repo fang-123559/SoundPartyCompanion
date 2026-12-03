@@ -22,6 +22,7 @@ public partial class App : System.Windows.Application
     private const string SingleInstanceId = "SoundPartyCompanion.App.v1";
     private SingleInstanceCoordinator? _singleInstance;
     private IAppLogger? _logger;
+    private Task<IDisposable?>? _endpointActivationWatch;
     private IConnectionMonitor? _connectionMonitor;
     private ConnectionStatusViewModel? _connectionViewModel;
     private MainWindow? _widgetWindow;
@@ -57,6 +58,8 @@ public partial class App : System.Windows.Application
         var discovery = new WindowsBluetoothDiscovery(_logger);
         var batteryReader = new WindowsSpeakerBatteryReader();
         var audioController = new WindowsAudioEndpointController(_logger);
+        _endpointActivationWatch = Task.Run(() =>
+            audioController.WatchSpeakerEndpointActivations(() => _connectionMonitor?.Current.ContainerId));
         var mediaController = new WindowsMediaSessionController(_logger);
         var outputProbe = new WindowsDefaultOutputProbe(audioController, _logger);
         var selectionStore = new LocalSpeakerSelectionStore(_logger);
@@ -83,6 +86,7 @@ public partial class App : System.Windows.Application
             settingsStore,
             startupManager,
             initialSettings,
+            _logger,
             new EqualizerApoController());
         _connectionViewModel.SettingsRequested += HandleSettingsRequested;
         _connectionViewModel.PresentationSettingsChanged += HandlePresentationSettingsChanged;
@@ -143,6 +147,7 @@ public partial class App : System.Windows.Application
         {
             _connectionMonitor.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
+        _endpointActivationWatch?.GetAwaiter().GetResult()?.Dispose();
         _logger?.Write(AppLogLevel.Information, $"Application exiting with code {e.ApplicationExitCode}.");
         base.OnExit(e);
     }
@@ -228,7 +233,6 @@ public partial class App : System.Windows.Application
                 return;
             }
             var connection = _connectionMonitor.Current;
-            var hasAudioControl = _connectionViewModel.ToggleMuteCommand.CanExecute(null);
             var snapshot = new DiagnosticExportSnapshot(
                 typeof(App).Assembly.GetName().Version ?? new Version(0, 1, 0),
                 Environment.OSVersion.Version,
@@ -237,8 +241,8 @@ public partial class App : System.Windows.Application
                 connection.Battery.Percent,
                 connection.Battery.IsStale,
                 connection.Battery.ObservedAt,
-                hasAudioControl ? _connectionViewModel.VolumePercent : null,
-                hasAudioControl ? _connectionViewModel.IsMuted : null);
+                _connectionViewModel.ReportedVolumePercent,
+                _connectionViewModel.ReportedMuteState);
             var logDirectory = _logDirectory;
             var destination = dialog.FileName;
             var result = await Task.Run(() => new DiagnosticExportService().ExportAsync(logDirectory, destination, snapshot));
