@@ -10,6 +10,8 @@ public sealed class WindowsMediaSessionController(IAppLogger? logger = null) : I
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly SemaphoreSlim _controlGate = new(1, 1);
     private readonly MediaSessionTargets<GlobalSystemMediaTransportControlsSession> _targets = new();
+    private readonly MediaPropertiesReader<GlobalSystemMediaTransportControlsSession> _properties = new(
+        ReadMediaPropertiesAsync, TimeSpan.FromMilliseconds(500));
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
 
     public async ValueTask<SpeakerMediaSnapshot> GetSnapshotAsync(
@@ -19,8 +21,7 @@ public sealed class WindowsMediaSessionController(IAppLogger? logger = null) : I
 
         try
         {
-            var selected = await GetSelectedSessionAsync(cancellationToken);
-            return selected?.Snapshot ?? SpeakerMediaSnapshot.Empty(DateTimeOffset.UtcNow);
+            return await ReadSnapshotAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -88,7 +89,7 @@ public sealed class WindowsMediaSessionController(IAppLogger? logger = null) : I
         finally { _controlGate.Release(); }
     }
 
-    private async ValueTask<SelectedSession?> GetSelectedSessionAsync(
+    private async ValueTask<SpeakerMediaSnapshot> ReadSnapshotAsync(
         CancellationToken cancellationToken)
     {
         _manager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
@@ -98,43 +99,55 @@ public sealed class WindowsMediaSessionController(IAppLogger? logger = null) : I
         _targets.Update(sessions);
         var observedAt = DateTimeOffset.UtcNow;
         var candidates = new List<MediaSessionCandidate>(sessions.Count);
-        var sessionLookup = new List<(string Id, GlobalSystemMediaTransportControlsSession Session)>();
 
         foreach (var session in sessions)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var sessionId = _targets.GetId(session)!;
-            var playbackInfo = session.GetPlaybackInfo();
-            var controls = playbackInfo.Controls;
-            var candidate = new MediaSessionCandidate(
-                sessionId,
-                null,
-                null,
-                MapPlaybackState(playbackInfo.PlaybackStatus),
-                controls.IsPlayPauseToggleEnabled ||
-                    (playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing
-                        ? controls.IsPauseEnabled : controls.IsPlayEnabled),
-                controls.IsPreviousEnabled,
-                controls.IsNextEnabled,
-                observedAt);
-            candidates.Add(candidate);
-            sessionLookup.Add((sessionId, session));
+            try
+            {
+                var playback = session.GetPlaybackInfo();
+                var controls = playback.Controls;
+                var state = MapPlaybackState(playback.PlaybackStatus);
+                candidates.Add(new MediaSessionCandidate(
+                    _targets.GetId(session)!,
+                    null,
+                    null,
+                    state,
+                    controls.IsPlayPauseToggleEnabled ||
+                        (state == MediaPlaybackState.Playing ? controls.IsPauseEnabled : controls.IsPlayEnabled),
+                    controls.IsPreviousEnabled,
+                    controls.IsNextEnabled,
+                    observedAt));
+            }
+            catch (Exception exception)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                LogFailure("Media session playback", exception);
+            }
         }
 
         var currentSessionId = _targets.GetId(_manager.GetCurrentSession());
+        cancellationToken.ThrowIfCancellationRequested();
         var selectedCandidate = MediaSessionRules.Select(candidates, currentSessionId);
         if (selectedCandidate is null)
         {
-            return null;
+            return SpeakerMediaSnapshot.Empty(observedAt);
         }
 
-        var selectedSession = sessionLookup.First(item => string.Equals(
-            item.Id,
-            selectedCandidate.SessionId,
-            StringComparison.Ordinal)).Session;
-        var properties = await selectedSession.TryGetMediaPropertiesAsync();
+        var selectedSession = _targets.Resolve(selectedCandidate.SessionId)!;
+        (string? Title, string? Artist) properties = default;
+        try
+        {
+            properties = await _properties.ReadAsync(selectedSession, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            LogFailure("Media session properties", exception);
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
-        var snapshot = new SpeakerMediaSnapshot(
+        return new SpeakerMediaSnapshot(
             selectedCandidate.SessionId,
             EmptyToNull(properties.Title),
             EmptyToNull(properties.Artist),
@@ -143,7 +156,13 @@ public sealed class WindowsMediaSessionController(IAppLogger? logger = null) : I
             selectedCandidate.CanSkipPrevious,
             selectedCandidate.CanSkipNext,
             observedAt);
-        return new SelectedSession(selectedSession, snapshot);
+    }
+
+    private static async Task<(string? Title, string? Artist)> ReadMediaPropertiesAsync(
+        GlobalSystemMediaTransportControlsSession session, CancellationToken cancellationToken)
+    {
+        var properties = await session.TryGetMediaPropertiesAsync().AsTask(cancellationToken).ConfigureAwait(false);
+        return (properties?.Title, properties?.Artist);
     }
 
     private static MediaPlaybackState MapPlaybackState(
@@ -177,8 +196,4 @@ public sealed class WindowsMediaSessionController(IAppLogger? logger = null) : I
         SkipPrevious,
         SkipNext
     }
-
-    private sealed record SelectedSession(
-        GlobalSystemMediaTransportControlsSession Session,
-        SpeakerMediaSnapshot Snapshot);
 }

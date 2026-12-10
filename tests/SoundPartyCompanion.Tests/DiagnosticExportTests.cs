@@ -48,12 +48,16 @@ public sealed class DiagnosticExportTests
     {
         var content = $"{Stamp} [Information] Application starting.\n" +
             $"{Stamp} [Warning] Media session snapshot failed (IOException).\n" +
+            $"{Stamp} [Warning] Media session playback failed (COMException).\n" +
+            $"{Stamp} [Warning] Media session properties failed (TimeoutException).\n" +
             $"{Stamp} [Error] Now playing synthetic private song by synthetic private artist\n" +
             $"System.Exception: synthetic exception content\n   at E:\\SyntheticUser\\private.cs:line 1\n" +
             $"{Stamp} [Error] Unhandled UI exception. ExceptionType=IOException; HResult=0x80070002\n";
         var filtered = LogPrivacyFilter.FilterForExport(content);
         Assert.Contains("Application starting.", filtered);
         Assert.Contains("Media session snapshot failed (IOException).", filtered);
+        Assert.Contains("Media session playback failed (COMException).", filtered);
+        Assert.Contains("Media session properties failed (TimeoutException).", filtered);
         Assert.Contains("HResult=0x80070002", filtered);
         Assert.Contains("[omitted: non-allowlisted event]", filtered);
         Assert.Contains("2026-10-03T04:00:00.0000000+00:00", filtered);
