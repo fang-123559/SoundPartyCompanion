@@ -83,12 +83,25 @@ try {
         if ((Get-FileHash -LiteralPath $cache -Algorithm SHA256).Hash -ne $notice.hash) { throw 'Additional runtime license hash mismatch.' }
         Copy-Item -LiteralPath $cache -Destination (Join-Path $licenseDirectory $notice.file)
     }
+    $apoBuildScript = Join-Path $projectRoot 'installer\equalizer-apo\Build.ps1'
+    & $apoBuildScript -CompilerPath $compilerPath -ReleaseDirectory $installerDirectory
+    $apoBuildOutput = Join-Path $projectRoot 'artifacts\equalizer-apo\setup'
+    $apoInstallDirectory = Join-Path (Split-Path -Parent $releasePath) 'equalizer-apo'
+    New-Item -ItemType Directory -Force -Path $apoInstallDirectory | Out-Null
+    $apoSetupName = 'SoundPartyCompanion.EqualizerSetup.exe'
+    Copy-Item -LiteralPath (Join-Path $apoBuildOutput $apoSetupName) -Destination $apoInstallDirectory
+    $apoLicenses = @('EqualizerAPO-LICENSE.txt', 'FFTW-COPYING.txt', 'libsndfile-COPYING.txt')
+    foreach ($license in $apoLicenses) {
+        Copy-Item -LiteralPath (Join-Path $apoBuildOutput $license) -Destination $licenseDirectory
+    }
+    $apoSourceBundle = Get-Item -LiteralPath (Join-Path $installerDirectory 'EqualizerAPO-1.4.2-corresponding-source.zip')
     $deps = Get-Content -LiteralPath ([IO.Path]::ChangeExtension($runtimeConfigPath.Replace('.runtimeconfig.json','.deps.json'),'.json')) -Raw | ConvertFrom-Json
     $windowsSdkProjectionVersion = ($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -like 'runtimepack.Microsoft.Windows.SDK.NET.Ref/*' }).Split('/')[1]
     $payloadNames = @('SoundPartyCompanion.App.exe','LICENSE','THIRD-PARTY-NOTICES.md',
         'licenses/dotnet-LICENSE.txt','licenses/dotnet-THIRD-PARTY-NOTICES.txt',
         'licenses/windowsdesktop-LICENSE.txt','licenses/windowsdesktop-THIRD-PARTY-NOTICES.txt','licenses/inno-LICENSE.txt',
         'licenses/windows-sdk-license.rtf','licenses/cswinrt-LICENSE.txt')
+    $payloadNames += @("equalizer-apo/$apoSetupName") + @($apoLicenses | ForEach-Object { "licenses/$_" })
     $payload = @(foreach ($name in $payloadNames) {
         $file = Get-Item -LiteralPath (Join-Path (Split-Path -Parent $releasePath) $name)
         @{ file=$name; bytes=$file.Length; sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash }
@@ -126,6 +139,11 @@ try {
         compilerVersion = (& $compilerPath --version | Out-String).Trim()
         compilerSignature = 'Valid; Pyrsys B.V. (checked by install-inno.ps1)'
         installerSignature = [string](Get-AuthenticodeSignature -LiteralPath $installerPath).Status
+        equalizerApoSource = @{
+            file = $apoSourceBundle.Name
+            bytes = $apoSourceBundle.Length
+            sha256 = (Get-FileHash -LiteralPath $apoSourceBundle.FullName -Algorithm SHA256).Hash
+        }
         payload = $payload
         excluded = @('PDBs', 'configuration', 'device-selection cache', 'logs', 'build tools')
     }

@@ -11,6 +11,99 @@ namespace SoundPartyCompanion.Tests;
 public sealed class ConnectionStatusViewModelTests
 {
     [Fact]
+    public async Task EqualizerReceivesTheAudioEndpointAndClearsItWhenSpeakerDisconnects()
+    {
+        var now = DateTimeOffset.Now;
+        var monitor = new FakeConnectionMonitor(Snapshot(SpeakerConnectionState.ConnectedAsOutput, now));
+        var endpoint = new AudioEndpointDescriptor(
+            "test-a2dp", "Xiaomi Sound Party", AudioEndpointDirection.Render,
+            SpeakerAudioEndpointKind.A2dpRender, IsActive: true, IsDefault: true);
+        var audio = new FakeAudioController(new SpeakerAudioSnapshot([endpoint], 20, false, true, now));
+        var equalizerController = new FakeEqualizerController();
+        using var viewModel = new ConnectionStatusViewModel(
+            monitor, audio, new FakeMediaController(SpeakerMediaSnapshot.Empty(now)),
+            new MemorySettingsStore(), new FakeStartupManager(), AppSettings.Default,
+            equalizer: equalizerController);
+        var equalizer = Assert.IsType<EqualizerViewModel>(viewModel.Equalizer);
+
+        await WaitUntilAsync(() => viewModel.IsVolumeAvailable);
+        viewModel.ToggleExpandedCommand.Execute(null);
+        await WaitUntilAsync(() => viewModel.WidgetMode == WidgetDisplayMode.Expanded);
+        equalizer.IsOpen = true;
+        await WaitUntilAsync(() => equalizer.CanEdit);
+
+        Assert.Equal(endpoint, await equalizerController.Requested.Task.WaitAsync(TimeSpan.FromSeconds(3)));
+        Assert.Equal(432, viewModel.WidgetHeight);
+        monitor.RefreshSnapshot = Snapshot(SpeakerConnectionState.PairedOffline, now.AddSeconds(1));
+        await viewModel.RefreshAsync();
+        Assert.False(equalizer.IsOpen);
+        Assert.False(equalizer.CanEdit);
+    }
+
+    [Fact]
+    public async Task EqualizerPresetsStageTenBandsAndOnlyApplyOnRequest()
+    {
+        var now = DateTimeOffset.Now;
+        var monitor = new FakeConnectionMonitor(Snapshot(SpeakerConnectionState.ConnectedAsOutput, now));
+        var endpoint = new AudioEndpointDescriptor(
+            "test-a2dp", "Xiaomi Sound Party", AudioEndpointDirection.Render,
+            SpeakerAudioEndpointKind.A2dpRender, IsActive: true, IsDefault: true);
+        var audio = new FakeAudioController(new SpeakerAudioSnapshot([endpoint], 20, false, true, now));
+        var controller = new FakeEqualizerController();
+        using var viewModel = new ConnectionStatusViewModel(
+            monitor, audio, new FakeMediaController(SpeakerMediaSnapshot.Empty(now)),
+            new MemorySettingsStore(), new FakeStartupManager(), AppSettings.Default, equalizer: controller);
+        var equalizer = Assert.IsType<EqualizerViewModel>(viewModel.Equalizer);
+        Assert.False(equalizer.BassBoostCommand.CanExecute(null));
+
+        await WaitUntilAsync(() => viewModel.IsVolumeAvailable);
+        viewModel.ToggleExpandedCommand.Execute(null);
+        await WaitUntilAsync(() => viewModel.WidgetMode == WidgetDisplayMode.Expanded);
+        equalizer.IsOpen = true;
+        await WaitUntilAsync(() => equalizer.CanEdit);
+
+        Assert.Equal(10, equalizer.Bands.Count);
+        equalizer.BassBoostCommand.Execute(null);
+        Assert.True(equalizer.Enabled);
+        Assert.Equal(new[] { 1, 3, 2, 0, 0, 0, 0, 0, 0, 0 }, equalizer.Bands.Select(band => band.Gain));
+
+        equalizer.VocalClarityCommand.Execute(null);
+        Assert.Equal(new[] { -2, -2, -1, -2, -1, 0, 2, 2, 0, 0 }, equalizer.Bands.Select(band => band.Gain));
+        Assert.False(controller.Applied.Task.IsCompleted);
+        Assert.True(equalizer.ApplyCommand.CanExecute(null));
+        equalizer.ApplyCommand.Execute(null);
+        Assert.Equal(SpeakerEqualizerProfile.VocalClarity,
+            await controller.Applied.Task.WaitAsync(TimeSpan.FromSeconds(3)));
+        await WaitUntilAsync(() => equalizer.CanEdit);
+
+        equalizer.ResetCommand.Execute(null);
+        Assert.All(equalizer.Bands, band => Assert.Equal(0, band.Gain));
+        Assert.True(equalizer.Enabled);
+    }
+
+    private sealed class FakeEqualizerController : ISpeakerEqualizer
+    {
+        public TaskCompletionSource<AudioEndpointDescriptor> Requested { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<SpeakerEqualizerProfile> Applied { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public SpeakerEqualizerState Read(AudioEndpointDescriptor endpoint)
+        {
+            Requested.TrySetResult(endpoint);
+            return new(SpeakerEqualizerAvailability.Ready, SpeakerEqualizerProfile.Flat, "test-revision");
+        }
+
+        public SpeakerEqualizerState Apply(AudioEndpointDescriptor endpoint, SpeakerEqualizerProfile profile, string revision)
+        {
+            Applied.TrySetResult(profile);
+            return new(SpeakerEqualizerAvailability.Ready, profile, revision);
+        }
+
+        public SpeakerEqualizerState Enable(AudioEndpointDescriptor endpoint) => Read(endpoint);
+    }
+
+    [Fact]
     public async Task MediaCommandUsesDisplayedTargetAndShowsFailureWithoutParallelClicks()
     {
         var now = DateTimeOffset.Now;

@@ -78,7 +78,8 @@ public sealed class ConnectionStatusViewModel : INotifyPropertyChanged, IDisposa
         IAppSettingsStore settingsStore,
         IStartupManager startupManager,
         AppSettings initialSettings,
-        IAppLogger? logger = null)
+        IAppLogger? logger = null,
+        ISpeakerEqualizer? equalizer = null)
     {
         _monitor = monitor ?? throw new ArgumentNullException(nameof(monitor));
         _audioController = audioController ?? throw new ArgumentNullException(nameof(audioController));
@@ -86,6 +87,11 @@ public sealed class ConnectionStatusViewModel : INotifyPropertyChanged, IDisposa
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
         _logger = logger;
+        if (equalizer is not null)
+        {
+            Equalizer = new EqualizerViewModel(equalizer);
+            Equalizer.PropertyChanged += HandleEqualizerChanged;
+        }
         _settings = AppSettingsRules.Normalize(initialSettings) with
         {
             StartWithWindows = startupManager.IsEnabled
@@ -118,6 +124,8 @@ public sealed class ConnectionStatusViewModel : INotifyPropertyChanged, IDisposa
     public event EventHandler? PresentationSettingsChanged;
     public event EventHandler? BluetoothSettingsRequested;
     public event EventHandler<LowBatteryReminderEventArgs>? LowBatteryReminderRequested;
+
+    public EqualizerViewModel? Equalizer { get; }
 
     public string DeviceName { get => _deviceName; private set => SetField(ref _deviceName, value); }
     public string StatusText { get => _statusText; private set => SetField(ref _statusText, value); }
@@ -161,6 +169,7 @@ public sealed class ConnectionStatusViewModel : INotifyPropertyChanged, IDisposa
         private set
         {
             if (!SetField(ref _widgetMode, value)) return;
+            if (value != WidgetDisplayMode.Expanded && Equalizer is not null) Equalizer.IsOpen = false;
             OnPropertyChanged(nameof(WidgetWidth));
             OnPropertyChanged(nameof(WidgetHeight));
             OnPropertyChanged(nameof(ToggleExpandedCommandText));
@@ -181,7 +190,7 @@ public sealed class ConnectionStatusViewModel : INotifyPropertyChanged, IDisposa
     {
         WidgetDisplayMode.Offline => 66,
         WidgetDisplayMode.OfflineDetails => 156,
-        WidgetDisplayMode.Expanded => HasMediaSession ? 432 : 250,
+        WidgetDisplayMode.Expanded => HasMediaSession || Equalizer?.IsOpen == true ? 432 : Equalizer is null ? 250 : 288,
         _ => 125
     };
 
@@ -304,6 +313,11 @@ public sealed class ConnectionStatusViewModel : INotifyPropertyChanged, IDisposa
     {
         if (_disposed) return;
         _monitor.ConnectionChanged -= HandleConnectionChanged;
+        if (Equalizer is not null)
+        {
+            Equalizer.PropertyChanged -= HandleEqualizerChanged;
+            Equalizer.IsOpen = false;
+        }
         _runtimeCancellation.Cancel();
         StopVolumeWatch();
         _disposed = true;
@@ -683,6 +697,7 @@ public sealed class ConnectionStatusViewModel : INotifyPropertyChanged, IDisposa
              AudioEndpointSelection.SelectA2dpEndpoint(_audioSnapshot.Endpoints)?.EndpointId !=
                  AudioEndpointSelection.SelectA2dpEndpoint(snapshot.Endpoints)?.EndpointId);
         _audioSnapshot = snapshot;
+        Equalizer?.SetEndpoint(IsConnected ? AudioEndpointSelection.SelectA2dpEndpoint(snapshot.Endpoints) : null);
         var hasA2dp = snapshot.HasA2dpEndpoint;
         var isCurrentOutput = IsConnected && hasA2dp && snapshot.IsCurrentOutput;
         if (IsConnected)
@@ -741,6 +756,11 @@ public sealed class ConnectionStatusViewModel : INotifyPropertyChanged, IDisposa
         PlayPauseCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(MediaDetailText));
+    }
+
+    private void HandleEqualizerChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EqualizerViewModel.IsOpen)) OnPropertyChanged(nameof(WidgetHeight));
     }
 
     private SpeakerDevice? GetConnectedDevice()

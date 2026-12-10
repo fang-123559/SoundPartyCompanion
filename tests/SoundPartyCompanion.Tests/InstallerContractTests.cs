@@ -35,15 +35,30 @@ public sealed class InstallerContractTests
     }
 
     [Fact]
-    public void PayloadContainsOnlyExecutableAndRequiredNotices()
+    public void PayloadContainsOnlyTheApplicationEqualizerSetupAndRequiredNotices()
     {
         var files = Installer.Split("[Files]", StringSplitOptions.None)[1].Split("[Icons]", StringSplitOptions.None)[0];
-        Assert.Equal(10, files.Split('\n').Count(line => line.StartsWith("Source:", StringComparison.Ordinal)));
-        Assert.Contains("win-x64\\{#MyAppExeName}", files);
-        Assert.Contains("win-x64\\LICENSE", files);
-        Assert.Contains("windowsdesktop-THIRD-PARTY-NOTICES.txt", files);
-        Assert.Contains("windows-sdk-license.rtf", files);
-        Assert.Contains("cswinrt-LICENSE.txt", files);
+        string[] expected =
+        [
+            "{#MyAppExeName}",
+            "LICENSE",
+            "THIRD-PARTY-NOTICES.md",
+            @"licenses\dotnet-LICENSE.txt",
+            @"licenses\dotnet-THIRD-PARTY-NOTICES.txt",
+            @"licenses\windowsdesktop-LICENSE.txt",
+            @"licenses\windowsdesktop-THIRD-PARTY-NOTICES.txt",
+            @"licenses\inno-LICENSE.txt",
+            @"licenses\windows-sdk-license.rtf",
+            @"licenses\cswinrt-LICENSE.txt",
+            @"licenses\EqualizerAPO-LICENSE.txt",
+            @"licenses\FFTW-COPYING.txt",
+            @"licenses\libsndfile-COPYING.txt",
+            @"equalizer-apo\SoundPartyCompanion.EqualizerSetup.exe"
+        ];
+        var sources = files.Split('\n')
+            .Where(line => line.StartsWith("Source:", StringComparison.Ordinal))
+            .Select(line => line.Split('"')[1]);
+        Assert.Equal(expected.Select(path => @"..\artifacts\publish\win-x64\" + path).Order(), sources.Order());
         Assert.DoesNotContain("recursesubdirs", files);
         Assert.DoesNotContain("\\*", files);
     }

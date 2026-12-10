@@ -86,7 +86,8 @@ public partial class App : System.Windows.Application
             settingsStore,
             startupManager,
             initialSettings,
-            _logger);
+            _logger,
+            new EqualizerApoController());
         _connectionViewModel.SettingsRequested += HandleSettingsRequested;
         _connectionViewModel.PresentationSettingsChanged += HandlePresentationSettingsChanged;
         _connectionViewModel.BluetoothSettingsRequested += HandleBluetoothSettingsRequested;
