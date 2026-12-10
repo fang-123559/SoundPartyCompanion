@@ -74,8 +74,8 @@ Get-VerifiedAsset $sndFileSource '3799CA9924D3125038880367BF1468E53A1B7E3686A934
 # The official Windows libsndfile binary statically links its codec dependencies.
 # Versions and hashes follow the vcpkg ports in use at the 1.2.2 release.
 $codecSources = @(
-    @{ File = 'ogg-v1.3.5.tar.gz'; Hash = '72BFAD534A459BFCA534EAE9B209FA630AC20364A82E82F2707B210A40DEAF9A7DC9031532A8B27120A9DD66F804655DDCE79875758EF14B109BF869E57FB747'
-       Urls = @('https://gitlab.xiph.org/xiph/ogg/-/archive/v1.3.5/ogg-v1.3.5.tar.gz') }
+    @{ File = 'libogg-1.3.5.tar.gz'; Hash = 'E4D798621BB04A62DCB831E58A444357635AB3BCB9EFBDFFA009CB0BE1CAFB5E72BF71CBCAD5305AA5268A92076A03A7E564A19C0C8D54B93A05D9B03AD2DA6B'
+       Urls = @('https://github.com/xiph/ogg/releases/download/v1.3.5/libogg-1.3.5.tar.gz', 'https://downloads.xiph.org/releases/ogg/libogg-1.3.5.tar.gz') }
     @{ File = 'mpg123-1.31.3.tar.bz2'; Hash = '5DD550E06F5D0D432CAC1B7E546215E56378B44588C1A98031498473211E08BC4228DE45BE41F7BA764F7F6C0EB752A6501235BCC3712C9A8D8852AE3C607D98'
        Urls = @('https://www.mpg123.de/download/mpg123-1.31.3.tar.bz2', 'https://netix.dl.sourceforge.net/project/mpg123/mpg123/1.31.3/mpg123-1.31.3.tar.bz2', 'https://master.dl.sourceforge.net/project/mpg123/mpg123/1.31.3/mpg123-1.31.3.tar.bz2?via=spc') }
     @{ File = 'flac-1.4.2.tar.gz'; Hash = '1B4992024DFFE83916F0DA8726F73BF932A52D8C3346C35AB1EE81B82D68FF01FAA8C477AA29D7099A09611664DEE723DB5BE3087F709218C33E564F77810013'
