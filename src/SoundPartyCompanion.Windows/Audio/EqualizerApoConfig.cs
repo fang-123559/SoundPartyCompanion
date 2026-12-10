@@ -9,9 +9,12 @@ namespace SoundPartyCompanion.Windows.Audio;
 
 internal sealed class EqualizerApoConfig
 {
-    private const string Start = "# Sound Party Companion EQ v1\r\n";
+    private const string LegacyStart = "# Sound Party Companion EQ v1\r\n";
+    private const string Start = "# Sound Party Companion EQ v2\r\n";
     private const string End = "# End Sound Party Companion EQ\r\n";
     private const string Marker = "Sound Party Companion EQ";
+    private static readonly int[] LegacyBandIndices = [1, 3, 5, 7, 9];
+    private static readonly int[] BandIndices = Enumerable.Range(0, SpeakerEqualizerProfile.Frequencies.Count).ToArray();
 
     private readonly bool _hasBom;
     private readonly string _remainder;
@@ -35,34 +38,38 @@ internal sealed class EqualizerApoConfig
 
         // Latin-1 is a lossless byte mapping here. Only the ASCII block is interpreted or replaced.
         var text = Encoding.Latin1.GetString(content);
-        if (!text.StartsWith(Start, StringComparison.Ordinal))
+        var isLegacy = text.StartsWith(LegacyStart, StringComparison.Ordinal);
+        if (!isLegacy && !text.StartsWith(Start, StringComparison.Ordinal))
         {
             if (text.Contains(Marker, StringComparison.Ordinal)) throw InvalidBlock();
             return new EqualizerApoConfig(hasBom, text, null, SpeakerEqualizerProfile.Flat);
         }
 
-        var end = text.IndexOf(End, Start.Length, StringComparison.Ordinal);
+        var start = isLegacy ? LegacyStart : Start;
+        var bandIndices = isLegacy ? LegacyBandIndices : BandIndices;
+        var end = text.IndexOf(End, start.Length, StringComparison.Ordinal);
         if (end < 0) throw InvalidBlock();
         var length = end + End.Length;
         var remainder = text[length..];
-        var metadata = text[Start.Length..end].Split("\r\n", 2)[0].Split(' ');
+        var metadata = text[start.Length..end].Split("\r\n", 2)[0].Split(' ');
         if (remainder.Contains(Marker, StringComparison.Ordinal) ||
-            metadata.Length != 9 || metadata[0] != "#" || metadata[1] != "profile" ||
+            metadata.Length != 4 + bandIndices.Length || metadata[0] != "#" || metadata[1] != "profile" ||
             !Guid.TryParseExact(metadata[2], "B", out var endpoint) ||
             metadata[3] is not ("on" or "off"))
         {
             throw InvalidBlock();
         }
 
-        var gains = new int[5];
-        for (var index = 0; index < gains.Length; index++)
+        var gains = new int[SpeakerEqualizerProfile.Frequencies.Count];
+        for (var index = 0; index < bandIndices.Length; index++)
         {
-            if (!int.TryParse(metadata[index + 4], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out gains[index]))
+            if (!int.TryParse(metadata[index + 4], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
+                    out gains[bandIndices[index]]))
                 throw InvalidBlock();
         }
 
-        var profile = new SpeakerEqualizerProfile(metadata[3] == "on", gains[0], gains[1], gains[2], gains[3], gains[4]);
-        if (!profile.IsValid || !text.AsSpan(0, length).SequenceEqual(RenderBlock(endpoint, profile)))
+        var profile = SpeakerEqualizerProfile.FromGains(metadata[3] == "on", gains);
+        if (!profile.IsValid || !text.AsSpan(0, length).SequenceEqual(RenderBlock(endpoint, profile, isLegacy)))
             throw InvalidBlock();
         return new EqualizerApoConfig(hasBom, remainder, endpoint, profile);
     }
@@ -73,14 +80,15 @@ internal sealed class EqualizerApoConfig
         return _hasBom ? [.. Encoding.UTF8.Preamble, .. content] : content;
     }
 
-    private static string RenderBlock(Guid endpoint, SpeakerEqualizerProfile profile)
+    private static string RenderBlock(Guid endpoint, SpeakerEqualizerProfile profile, bool isLegacy = false)
     {
         if (!profile.IsValid) throw new ArgumentOutOfRangeException(nameof(profile));
         var gains = profile.Gains;
         var state = profile.Enabled ? "on" : "off";
-        var block = new StringBuilder(Start);
+        var bandIndices = isLegacy ? LegacyBandIndices : BandIndices;
+        var block = new StringBuilder(isLegacy ? LegacyStart : Start);
         block.Append(CultureInfo.InvariantCulture, $"# profile {endpoint:B} {state}");
-        foreach (var gain in gains) block.Append(CultureInfo.InvariantCulture, $" {gain}");
+        foreach (var index in bandIndices) block.Append(CultureInfo.InvariantCulture, $" {gains[index]}");
         block.Append("\r\n");
 
         if (profile.Enabled && gains.Any(gain => gain != 0))
@@ -89,7 +97,7 @@ internal sealed class EqualizerApoConfig
             // Bound the combined boost of overlapping filters.
             var headroom = gains.Sum(gain => Math.Max(0, gain));
             if (headroom > 0) block.Append(CultureInfo.InvariantCulture, $"Preamp: {-headroom} dB\r\n");
-            for (var index = 0; index < gains.Count; index++)
+            foreach (var index in bandIndices)
             {
                 if (gains[index] != 0)
                     block.Append(CultureInfo.InvariantCulture,

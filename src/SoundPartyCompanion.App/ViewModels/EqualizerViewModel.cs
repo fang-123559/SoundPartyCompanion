@@ -26,6 +26,8 @@ public sealed class EqualizerViewModel : INotifyPropertyChanged
         foreach (var band in Bands) band.PropertyChanged += (_, _) => NotifyControls();
         ApplyCommand = new AsyncRelayCommand(ApplyAsync, () => CanEdit && Draft != _state.Profile);
         ResetCommand = new AsyncRelayCommand(ResetAsync, () => CanEdit);
+        BassBoostCommand = new AsyncRelayCommand(() => SelectPresetAsync(SpeakerEqualizerProfile.BassBoost), () => CanEdit);
+        VocalClarityCommand = new AsyncRelayCommand(() => SelectPresetAsync(SpeakerEqualizerProfile.VocalClarity), () => CanEdit);
         EnableSetupCommand = new AsyncRelayCommand(
             EnableSetupAsync,
             () => IsOpen && !_busy && _endpoint is not null && NeedsSetup);
@@ -35,6 +37,8 @@ public sealed class EqualizerViewModel : INotifyPropertyChanged
     public IReadOnlyList<EqualizerBand> Bands { get; }
     public AsyncRelayCommand ApplyCommand { get; }
     public AsyncRelayCommand ResetCommand { get; }
+    public AsyncRelayCommand BassBoostCommand { get; }
+    public AsyncRelayCommand VocalClarityCommand { get; }
     public AsyncRelayCommand EnableSetupCommand { get; }
     public bool CanEdit => IsOpen && !_busy && _state.Availability == SpeakerEqualizerAvailability.Ready;
     public bool NeedsSetup => _state.Availability is
@@ -88,8 +92,8 @@ public sealed class EqualizerViewModel : INotifyPropertyChanged
         if (changed) Refresh();
     }
 
-    private SpeakerEqualizerProfile Draft => new(
-        Enabled, Bands[0].Gain, Bands[1].Gain, Bands[2].Gain, Bands[3].Gain, Bands[4].Gain);
+    private SpeakerEqualizerProfile Draft =>
+        SpeakerEqualizerProfile.FromGains(Enabled, Bands.Select(band => band.Gain).ToArray());
 
     private Task ApplyAsync()
     {
@@ -98,9 +102,11 @@ public sealed class EqualizerViewModel : INotifyPropertyChanged
         return revision is null ? Task.CompletedTask : RunAsync(endpoint => _controller.Apply(endpoint, draft, revision));
     }
 
-    private Task ResetAsync()
+    private Task ResetAsync() => SelectPresetAsync(SpeakerEqualizerProfile.Flat with { Enabled = Enabled });
+
+    private Task SelectPresetAsync(SpeakerEqualizerProfile profile)
     {
-        foreach (var band in Bands) band.Gain = 0;
+        LoadDraft(profile);
         return Task.CompletedTask;
     }
 
@@ -148,11 +154,16 @@ public sealed class EqualizerViewModel : INotifyPropertyChanged
         var result = await Task.Run(() => operation(endpoint));
         if (version != _operation) return;
         _state = result;
-        Enabled = result.Profile.Enabled;
-        var gains = result.Profile.Gains;
-        for (var index = 0; index < gains.Count; index++) Bands[index].Gain = gains[index];
+        LoadDraft(result.Profile);
         _busy = false;
         NotifyControls();
+    }
+
+    private void LoadDraft(SpeakerEqualizerProfile profile)
+    {
+        Enabled = profile.Enabled;
+        var gains = profile.Gains;
+        for (var index = 0; index < gains.Count; index++) Bands[index].Gain = gains[index];
     }
 
     private void NotifyControls()
@@ -162,6 +173,8 @@ public sealed class EqualizerViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(Status));
         ApplyCommand.NotifyCanExecuteChanged();
         ResetCommand.NotifyCanExecuteChanged();
+        BassBoostCommand.NotifyCanExecuteChanged();
+        VocalClarityCommand.NotifyCanExecuteChanged();
         EnableSetupCommand.NotifyCanExecuteChanged();
     }
 

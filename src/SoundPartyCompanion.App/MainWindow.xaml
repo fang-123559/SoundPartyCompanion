@@ -673,11 +673,20 @@
             <Border Margin="1,1,0,1"
                     Background="{StaticResource FabricBrush}"
                     CornerRadius="23,0,0,23">
-                <ScrollViewer VerticalScrollBarVisibility="Hidden"
-                              HorizontalScrollBarVisibility="Disabled"
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                               PanningMode="VerticalOnly"
                               Focusable="True"
                               AutomationProperties.Name="展开面板内容">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="VerticalScrollBarVisibility" Value="Hidden" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Equalizer.IsOpen}" Value="True">
+                                    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
                 <Grid Margin="21,20,20,20">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -790,6 +799,13 @@
                                     <CheckBox Content="启用均衡器"
                                               Foreground="{StaticResource TextPrimaryBrush}"
                                               IsChecked="{Binding Enabled}" />
+                                    <StackPanel Margin="0,8,0,2" Orientation="Horizontal">
+                                        <Button Style="{StaticResource OutputButtonStyle}"
+                                                Command="{Binding BassBoostCommand}" Content="低音增强" />
+                                        <Button Margin="8,0,0,0"
+                                                Style="{StaticResource OutputButtonStyle}"
+                                                Command="{Binding VocalClarityCommand}" Content="人声清晰" />
+                                    </StackPanel>
                                     <ItemsControl Margin="0,5,0,6" ItemsSource="{Binding Bands}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
