@@ -69,7 +69,8 @@ public sealed class WidgetWindowLifecycleTests
                 mediaController,
                 settingsStore,
                 new FakeStartupManager(),
-                AppSettings.Default with { StartWithWindows = false });
+                AppSettings.Default with { StartWithWindows = false },
+                equalizer: new ReadyEqualizer());
             window = new MainWindow(viewModel, new WindowPlacementService());
             application.MainWindow = window;
 
@@ -107,7 +108,7 @@ public sealed class WidgetWindowLifecycleTests
             audioController.VolumePercent = 24;
             viewModel.ActivateWidgetAsync().GetAwaiter().GetResult();
             PumpDispatcherFor(TimeSpan.FromMilliseconds(320));
-            AssertState(window, viewModel, WidgetDisplayMode.Expanded, 388, 250);
+            AssertState(window, viewModel, WidgetDisplayMode.Expanded, 388, 288);
             Assert.Equal(24, ((Slider)window.FindName("VolumeSlider")).Value);
             Assert.False(pendingMedia.Task.IsCompleted);
             mediaController.PendingSnapshot = null;
@@ -130,6 +131,8 @@ public sealed class WidgetWindowLifecycleTests
             AssertContextMenuHeaders(window, "收起", "上一首", "播放", "下一首", "音量 +5",
                 "音量 -5", "静音", "设为当前输出", "重新检测连接", "打开蓝牙设置", "设置");
 
+            AssertEqualizerScrollBar(window, Assert.IsType<EqualizerViewModel>(viewModel.Equalizer));
+
             const string longTitle = "一想到这么好的萍萍会下线，真的让人舍不得但标题还要继续变长";
             mediaController.Current = new SpeakerMediaSnapshot(
                 "test-session", longTitle, "一个同样很长的艺术家名称",
@@ -143,7 +146,7 @@ public sealed class WidgetWindowLifecycleTests
 
             mediaController.Current = SpeakerMediaSnapshot.Empty(DateTimeOffset.UtcNow);
             PumpDispatcherFor(TimeSpan.FromMilliseconds(900));
-            AssertState(window, viewModel, WidgetDisplayMode.Expanded, 388, 250);
+            AssertState(window, viewModel, WidgetDisplayMode.Expanded, 388, 288);
             Assert.Equal(Visibility.Collapsed, ((Border)window.FindName("ActiveMediaPanel")).Visibility);
 
             viewModel.CollapseWidgetAsync().GetAwaiter().GetResult();
@@ -371,6 +374,32 @@ public sealed class WidgetWindowLifecycleTests
         PumpDispatcher();
     }
 
+    private static void AssertEqualizerScrollBar(MainWindow window, EqualizerViewModel equalizer)
+    {
+        var viewer = (ScrollViewer)window.FindName("ExpandedContentScrollViewer");
+        var scrollBar = (ScrollBar)viewer.Template.FindName("PART_VerticalScrollBar", viewer);
+        Assert.Equal(Visibility.Collapsed, scrollBar.Visibility);
+
+        equalizer.IsOpen = true;
+        PumpDispatcherFor(TimeSpan.FromMilliseconds(320));
+        window.UpdateLayout();
+        Assert.True(viewer.ScrollableHeight > 0);
+        Assert.Equal(Visibility.Visible, scrollBar.Visibility);
+        Assert.Equal(10, scrollBar.Width);
+        var track = Assert.IsType<Track>(scrollBar.Template.FindName("PART_Track", scrollBar));
+        Assert.Equal(6, track.Thumb.Width);
+        Assert.Empty(FindVisualDescendants<System.Windows.Shapes.Path>(scrollBar));
+
+        ScrollBar.PageDownCommand.Execute(null, scrollBar);
+        PumpDispatcher();
+        Assert.True(viewer.VerticalOffset > 0);
+
+        viewer.ScrollToTop();
+        equalizer.IsOpen = false;
+        PumpDispatcherFor(TimeSpan.FromMilliseconds(320));
+        Assert.Equal(Visibility.Collapsed, scrollBar.Visibility);
+    }
+
     private static void AssertContextMenuHeaders(Window window, params string[] expected)
     {
         var menu = window.ContextMenu!;
@@ -463,6 +492,17 @@ public sealed class WidgetWindowLifecycleTests
         public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task StopAsync() => Task.CompletedTask;
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private sealed class ReadyEqualizer : ISpeakerEqualizer
+    {
+        public SpeakerEqualizerState Read(AudioEndpointDescriptor endpoint) =>
+            new(SpeakerEqualizerAvailability.Ready, SpeakerEqualizerProfile.Flat, "test");
+
+        public SpeakerEqualizerState Apply(AudioEndpointDescriptor endpoint, SpeakerEqualizerProfile profile, string revision) =>
+            new(SpeakerEqualizerAvailability.Ready, profile, revision);
+
+        public SpeakerEqualizerState Enable(AudioEndpointDescriptor endpoint) => Read(endpoint);
     }
 
     private sealed class FakeAudioController : IAudioEndpointController

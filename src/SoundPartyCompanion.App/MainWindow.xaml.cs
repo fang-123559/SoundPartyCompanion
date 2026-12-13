@@ -446,7 +446,8 @@ public partial class MainWindow : Window
     {
         for (var current = source; current is not null; current = VisualTreeHelper.GetParent(current))
         {
-            if (current is System.Windows.Controls.Primitives.ButtonBase or Slider or MenuItem) return true;
+            if (current is System.Windows.Controls.Primitives.ButtonBase or
+                System.Windows.Controls.Primitives.ScrollBar or Slider or MenuItem) return true;
             if (current is Window) break;
         }
         return false;
