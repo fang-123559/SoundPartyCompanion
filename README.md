@@ -2,7 +2,7 @@
 
 非官方、仅本地运行的 Windows 11 x64 桌面音箱伴侣。适用设备：`Xiaomi蓝牙音箱Pro`；设计参考 `MDZ-39-DB / Xiaomi Sound Party`。
 
-**推荐下载 v0.1.3** · [Windows x64 安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.3/SoundPartyCompanion-Setup-0.1.3-win-x64.exe) · [夸克网盘 ZIP](https://pan.quark.cn/s/b9c13da5d6ff) · [SHA256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.3/SoundPartyCompanion-Setup-0.1.3-win-x64.exe.sha256) · [发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.3)
+**推荐下载 v0.1.4** · [Windows x64 完整安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe) · [安装与验收 ZIP](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-0.1.4-Windows-x64.zip) · [SHA‑256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe.sha256) · [发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.4)
 
 ### 产品演示
 
@@ -18,27 +18,33 @@
 | --- | --- |
 | <img src="docs/screenshots/widget-compact.png" width="300" alt="小米音箱重连时的紧凑卡片，音量显示为两条短横线"> | <img src="docs/screenshots/widget-expanded.png" width="330" alt="展开面板显示 A2DP 立体声输出，当前音量为 12%"> |
 
-`v0.1.3` 使用 .NET 10 LTS，安装包自带运行库。功能包括蓝牙连接状态、音量与静音、播放器支持的媒体控制、Windows 系统电量和原位设置面板。安装包未签名，Windows 可能显示 SmartScreen 提示。
+`v0.1.4` 新增十段均衡器，带「低音增强」「人声清晰」预设和适配深色面板的细圆角滚动条。播放状态读取出错时，组件继续检查其他会话。即使歌名或歌手读取超时，也会保留选中会话的可用媒体按钮。
 
-本版基于已通过实机验收的 Windows 内测版 0.1.2.2，增加音箱重连诊断。若音量长时间显示 `--`，请记下发生时间，从托盘导出诊断包。
+安装包自带 .NET 10 运行库和 Equalizer APO 1.4.2。升级时会保留五段测试版已有的 EQ 增益和启用状态，新增频段从 `0 dB` 开始。
 
 ## 安装与首次使用
 
 如果不熟悉 GitHub，可以请 AI 助手帮你下载 Windows 安装包并指导安装。
 
-- **AI 对话**：复制[下载提示词](https://github.com/fang-123559/Sound-Party-Companion-AI-Agent-download/blob/main/download-with-ai.txt)并发送给豆包或其他 AI 聊天助手，请它提供 `v0.1.3` 的下载直链和操作步骤。
-- **Agent Skill**：[下载 Skill ZIP](https://github.com/fang-123559/Sound-Party-Companion-AI-Agent-download/releases/latest/download/download-sound-party-companion.zip)并导入支持 Skill 的 Agent。指定 `v0.1.3`，有本机权限的 Agent 可以代下载并核对 SHA256。
+- **AI 对话**可复制[下载提示词](https://github.com/fang-123559/Sound-Party-Companion-AI-Agent-download/blob/main/download-with-ai.txt)，请助手给出 Windows 版的下载和安装步骤。
+- **Agent Skill**可通过[导入说明](https://github.com/fang-123559/Sound-Party-Companion-AI-Agent-download)下载。有本机权限的 Agent 可代下载并核对 SHA‑256。
 
 豆包对话和豆包工作是已实测的示例，可查看[导入说明及实测反馈](https://github.com/fang-123559/Sound-Party-Companion-AI-Agent-download#豆包工作)。
 
-从[夸克网盘下载 v0.1.3 正式版 ZIP](https://pan.quark.cn/s/b9c13da5d6ff) 后，完整解压即可看到安装包和使用说明。可以用上方的 SHA256 校验文件核对解压后的安装包。
+下载 ZIP 后请先完整解压，再运行安装程序。ZIP 附有验收说明、十频段测试音和安装包校验文件。
 
 1. 在 Windows“设置 → 蓝牙和设备”配对音箱，并保持蓝牙开启。
-2. 从上方 GitHub 入口下载 `v0.1.3` 安装包和同版 SHA256 文件，核对文件来源和校验值。[打包报告](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.3/packaging-report-0.1.3.json)记录源码提交及构建环境。
+2. 从上方 GitHub 入口下载 `v0.1.4` 安装包和同版 SHA‑256 文件，核对文件来源和校验值。[打包报告](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/packaging-report-0.1.4.json)记录源码提交及构建环境。
 3. 运行安装包。默认安装到当前用户的 `%LocalAppData%\Programs\SoundPartyCompanion`，无需管理员权限，也无需另装 .NET。
 4. 从开始菜单打开 Sound Party Companion。组件区分“已配对但离线”“已连接”和“当前输出”；点击卡片展开音量、静音和可用媒体控制。
 5. 托盘菜单可显示/隐藏、打开设置、导出诊断和退出。首次使用默认启用登录启动，可在设置关闭；`Alt+F4` 隐藏到托盘。
 6. 打开设置时，设置面板在原位置替换组件；关闭后恢复组件的位置和紧凑/展开状态。透明度调整在返回组件后查看；“组件位置”行可重置组件位置。
+
+### 首次启用十段均衡器
+
+1. 连接小米音箱，将它设为当前立体声输出。展开组件，打开「均衡器」，点击「启用均衡器」。
+2. 需要设置时，在 Windows 授权提示中点一次「是」。组件使用安装包内的 Equalizer APO 自动安装或复用引擎，并绑定音箱。缺少 Visual C++ 运行库时会自动联网获取。
+3. 显示「已启用 · 仅此音箱」后，调整频段或选择预设，再点「应用」。设置作用于当前 Windows 电脑发往音箱的立体声输出。
 
 安装包未签名，Windows 可能显示 SmartScreen 提示。SHA256 校验内容完整性，不代表发布者身份认证。
 
@@ -55,11 +61,12 @@
 - 蓝牙真实连接状态、A2DP 当前输出切换、音量、静音、Windows 媒体播放控制。
 - Windows HFP 系统电量、采集时间与缓存过期提示；20%/10% 低电提醒可关闭，同一放电区间去重。
 - 紧凑、展开、离线组件；多屏位置记忆、DPI 适配、置顶与透明度设置。
+- 十段 EQ、低音增强和人声清晰预设，支持在面板内滚动查看全部频段。
 - 媒体按钮依赖播放器提供的 Windows 能力；没有媒体会话时隐藏媒体区。
 - 不提供充电识别，不根据电量上升或 USB 插拔推断充电。USB-C 只作为供电路径，蓝牙断开仍显示离线。
-- Bass、灯效与 HFP 切换入口保持隐藏；不支持 TWS、Party Connect、多音箱、其他型号兼容承诺、OTA、自动更新或代码签名。
+- 音箱机身的 Bass Boost、灯效与 HFP 切换入口保持隐藏；不支持 TWS、Party Connect、多音箱、其他型号兼容承诺、OTA、自动更新或代码签名。
 
-### v0.1.3 的 Windows 数据来源
+### Windows 音频与设备接口
 
 ```mermaid
 flowchart LR
@@ -67,6 +74,7 @@ flowchart LR
     C["Windows Core Audio"] --> D["A2DP 输出、音量与静音"]
     E["Windows 媒体会话"] --> F["播放信息与可用媒体控制"]
     G["Windows HFP 设备属性"] --> H["电量与低电提醒"]
+    I["Equalizer APO"] --> J["音箱立体声输出的十段均衡器"]
 ```
 
 ## 诊断与反馈
@@ -88,13 +96,14 @@ flowchart LR
 
 安装器使用项目内便携 Inno Setup `7.1.0`，校验官方 `Pyrsys B.V.` 签名；当前编译器标示 `Non-commercial use only`。本项目为个人、非商业项目，许可声明见 [第三方声明](./THIRD-PARTY-NOTICES.md)。
 
-本地产物位于 `artifacts/installer/`，含安装包、SHA256 和带版本的打包报告。报告记录 SDK/运行时、源码提交、工作树状态及载荷哈希；私人备份、日志、工具、PDB 不进入安装包或源码提交。Windows [构建配置](./.github/workflows/build.yml) 会执行构建、测试、发布和安装器编译，运行结果与构建附件见 [GitHub Actions](https://github.com/fang-123559/SoundPartyCompanion/actions/workflows/build.yml)；不会自动创建 Release。
+本地产物位于 `artifacts/installer/`，含安装包、SHA‑256、打包报告和 APO 对应源码归档。报告记录 SDK、运行时、源码提交、工作树状态及载荷哈希。Windows 构建会执行测试、发布和安装器编译。[GitHub Actions](https://github.com/fang-123559/SoundPartyCompanion/actions/workflows/build.yml)
 
 ## 文档与许可
 
-- [更新日志](./CHANGELOG.md) · [v0.1.3 发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.3)
-- [产品说明](./PRD.md) · [v0.1.3 技术规格](https://github.com/fang-123559/SoundPartyCompanion/blob/v0.1.3/SPEC.md)
+- [更新日志](./CHANGELOG.md) · [v0.1.4 发布说明](./docs/release-0.1.4.md) · [十段均衡器验收](./docs/desktop-eq-acceptance.md)
+- [产品说明](./PRD.md) · [技术规格](./SPEC.md)
 - [界面与交互](./DESIGN.md) · [版本与功能范围](./PLAN.md)
 - [MIT LICENSE](./LICENSE) · [第三方声明](./THIRD-PARTY-NOTICES.md)
+- [历史版 v0.1.3 的 GitHub 发行页](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.3) · [历史版 v0.1.3 夸克网盘 ZIP](https://pan.quark.cn/s/b9c13da5d6ff)
 
 不使用小米账号、云服务或遥测；所有设置和日志留在本机。本项目不隶属于或代表小米官方。
