@@ -2,7 +2,7 @@
 
 非官方、仅本地运行的 Windows 11 x64 桌面音箱伴侣。适用设备：`Xiaomi蓝牙音箱Pro`；设计参考 `MDZ-39-DB / Xiaomi Sound Party`。
 
-**推荐下载 v0.1.4** · [Windows x64 完整安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe) · [安装与验收 ZIP](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-0.1.4-Windows-x64.zip) · [SHA‑256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe.sha256) · [发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.4)
+**推荐下载 v0.1.4** · [Windows x64 完整安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe) · [夸克网盘 ZIP 含使用说明](https://pan.quark.cn/s/66682266f051) · [GitHub 安装与验收 ZIP](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-0.1.4-Windows-x64.zip) · [SHA‑256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe.sha256) · [发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.4)
 
 ### 产品演示
 
@@ -31,10 +31,10 @@
 
 豆包对话和豆包工作是已实测的示例，可查看[导入说明及实测反馈](https://github.com/fang-123559/Sound-Party-Companion-AI-Agent-download#豆包工作)。
 
-下载 ZIP 后请先完整解压，再运行安装程序。ZIP 附有验收说明、十频段测试音和安装包校验文件。
+下载 ZIP 后请先完整解压。夸克网盘的社媒分发版附有《更新与使用说明》和安装包校验文件。GitHub 的安装与验收 ZIP 附有验收说明、十频段测试音和安装包校验文件。
 
 1. 在 Windows“设置 → 蓝牙和设备”配对音箱，并保持蓝牙开启。
-2. 从上方 GitHub 入口下载 `v0.1.4` 安装包和同版 SHA‑256 文件，核对文件来源和校验值。[打包报告](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/packaging-report-0.1.4.json)记录源码提交及构建环境。
+2. 从上方选择 GitHub 安装包或夸克网盘 ZIP，用 GitHub 发布页提供的同版 SHA‑256 文件核对 `v0.1.4` 安装包。[打包报告](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/packaging-report-0.1.4.json)记录源码提交及构建环境。
 3. 运行安装包。默认安装到当前用户的 `%LocalAppData%\Programs\SoundPartyCompanion`，无需管理员权限，也无需另装 .NET。
 4. 从开始菜单打开 Sound Party Companion。组件区分“已配对但离线”“已连接”和“当前输出”；点击卡片展开音量、静音和可用媒体控制。
 5. 托盘菜单可显示/隐藏、打开设置、导出诊断和退出。首次使用默认启用登录启动，可在设置关闭；`Alt+F4` 隐藏到托盘。

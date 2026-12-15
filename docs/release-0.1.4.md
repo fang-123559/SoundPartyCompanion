@@ -10,6 +10,7 @@
 已通过本次实机验收和 205 项自动测试。升级时先从托盘退出正在运行的组件，再运行新版安装包。
 
 - [Windows x64 完整安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe)
+- [夸克网盘社媒分发版 ZIP](https://pan.quark.cn/s/66682266f051)，附《更新与使用说明》和安装包校验文件。请完整解压后运行安装程序。
 - [安装与验收 ZIP](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-0.1.4-Windows-x64.zip)
 - [SHA‑256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe.sha256)
 - [打包报告](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/packaging-report-0.1.4.json)
