@@ -8,6 +8,28 @@ public sealed class EqualizerApoSetupTests
 {
     private static readonly Guid Endpoint = Guid.Parse("12345678-1234-1234-1234-123456789abc");
 
+    [Theory]
+    [InlineData(0, SpeakerEqualizerAvailability.Ready, null, null)]
+    [InlineData(2, SpeakerEqualizerAvailability.SetupCancelled, null, null)]
+    [InlineData(8, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.RestartRequired, null)]
+    [InlineData(10, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.Installer, 10)]
+    [InlineData(20, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.StereoUnavailable, null)]
+    [InlineData(21, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.UnsupportedSpeakerName, null)]
+    [InlineData(24, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.RuntimeDownload, null)]
+    [InlineData(27, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.EndpointBinding, null)]
+    [InlineData(28, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.AudioRestart, null)]
+    [InlineData(29, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.EndpointRollback, null)]
+    [InlineData(99, SpeakerEqualizerAvailability.SetupFailed, SpeakerEqualizerSetupFailure.Installer, 99)]
+    public void SetupInterpretsKnownExitCodesAndPreservesUnknownCodes(
+        int exitCode, SpeakerEqualizerAvailability availability, SpeakerEqualizerSetupFailure? failure, int? reportedCode)
+    {
+        var result = EqualizerApoSetup.FromExitCode(exitCode);
+
+        Assert.Equal(availability, result.Availability);
+        Assert.Equal(failure, result.SetupFailure);
+        Assert.Equal(reportedCode, result.SetupExitCode);
+    }
+
     [Fact]
     public void SetupUsesOneElevatedProcessWithOnlyTheSelectedEndpoint()
     {

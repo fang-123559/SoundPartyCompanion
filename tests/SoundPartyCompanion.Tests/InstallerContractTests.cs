@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using SoundPartyCompanion.Core.Audio;
 using Xunit;
 
 namespace SoundPartyCompanion.Tests;
@@ -22,6 +23,30 @@ public sealed class InstallerContractTests
     }
 
     private static string Installer => File.ReadAllText(Path.Combine(Root, "installer", "SoundPartyCompanion.iss"));
+
+    [Fact]
+    public void BundledEqualizerAcceptsEnglishAndChineseOnlyAfterCheckingStereo()
+    {
+        var setup = File.ReadAllText(Path.Combine(Root, "installer", "equalizer-apo", "Setup.iss"));
+        var validate = setup.Split("function ValidateStereoSpeaker(", StringSplitOptions.None)[1]
+            .Split("function InitializeSetup", StringSplitOptions.None)[0];
+
+        Assert.Contains("(State and 15) <> 1", validate);
+        Assert.Contains("(Ord(Format[11]) <> 2) or (Ord(Format[12]) <> 0)", validate);
+        Assert.Contains("Name = 'xiaomisoundparty'", validate);
+        Assert.Contains("Name = 'xiaomi蓝牙音箱pro'", validate);
+        Assert.Contains("Name = '小米蓝牙音箱pro'", validate);
+        Assert.True(validate.IndexOf("Ord(Format[11])", StringComparison.Ordinal) <
+                    validate.IndexOf("Name = 'xiaomisoundparty'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void BundledEqualizerExitCodesMatchApplication()
+    {
+        var setup = File.ReadAllText(Path.Combine(Root, "installer", "equalizer-apo", "Setup.iss"));
+        foreach (var failure in Enum.GetValues<SpeakerEqualizerSetupFailure>().Where(failure => (int)failure >= 20))
+            Assert.Contains($"Exit{failure} = {(int)failure};", setup);
+    }
 
     [Fact]
     public void AppAndInstallerHaveConsistentReleaseVersion()

@@ -8,31 +8,43 @@ namespace SoundPartyCompanion.Windows.Audio;
 internal sealed class EqualizerApoSetup
 {
     internal const string SetupFileName = "SoundPartyCompanion.EqualizerSetup.exe";
+    private const int ErrorAccessDenied = 5;
     private const int ErrorCancelled = 1223;
 
-    public SpeakerEqualizerAvailability Run(Guid endpoint)
+    public SpeakerEqualizerState Run(Guid endpoint)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "equalizer-apo", SetupFileName);
-        if (!File.Exists(path)) return SpeakerEqualizerAvailability.SetupNotBundled;
+        if (!File.Exists(path))
+            return SpeakerEqualizerState.Unavailable(SpeakerEqualizerAvailability.SetupNotBundled);
 
         try
         {
             using var process = Process.Start(CreateStartInfo(path, endpoint));
-            if (process is null) return SpeakerEqualizerAvailability.SetupFailed;
+            if (process is null) return SpeakerEqualizerState.SetupFailed(SpeakerEqualizerSetupFailure.Launch);
             process.WaitForExit();
-            return process.ExitCode == 0
-                ? SpeakerEqualizerAvailability.Ready
-                : SpeakerEqualizerAvailability.SetupFailed;
+            return FromExitCode(process.ExitCode);
         }
         catch (Win32Exception exception) when (exception.NativeErrorCode == ErrorCancelled)
         {
-            return SpeakerEqualizerAvailability.SetupCancelled;
+            return SpeakerEqualizerState.Unavailable(SpeakerEqualizerAvailability.SetupCancelled);
         }
-        catch (Win32Exception)
+        catch (Win32Exception exception)
         {
-            return SpeakerEqualizerAvailability.SetupFailed;
+            return SpeakerEqualizerState.SetupFailed(exception.NativeErrorCode == ErrorAccessDenied
+                ? SpeakerEqualizerSetupFailure.AccessDenied
+                : SpeakerEqualizerSetupFailure.Launch);
         }
     }
+
+    internal static SpeakerEqualizerState FromExitCode(int exitCode) => exitCode switch
+    {
+        0 => SpeakerEqualizerState.Unavailable(SpeakerEqualizerAvailability.Ready),
+        2 => SpeakerEqualizerState.Unavailable(SpeakerEqualizerAvailability.SetupCancelled),
+        8 => SpeakerEqualizerState.SetupFailed(SpeakerEqualizerSetupFailure.RestartRequired),
+        >= 20 when Enum.IsDefined(typeof(SpeakerEqualizerSetupFailure), exitCode) =>
+            SpeakerEqualizerState.SetupFailed((SpeakerEqualizerSetupFailure)exitCode),
+        _ => SpeakerEqualizerState.SetupFailed(SpeakerEqualizerSetupFailure.Installer, exitCode)
+    };
 
     internal static ProcessStartInfo CreateStartInfo(string path, Guid endpoint)
     {

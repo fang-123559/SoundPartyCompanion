@@ -43,13 +43,39 @@ public enum SpeakerEqualizerAvailability
     SetupFailed
 }
 
+public enum SpeakerEqualizerSetupFailure
+{
+    Launch,
+    AccessDenied,
+    Installer,
+    RestartRequired,
+    Verification,
+    // Custom exit codes of the bundled Inno Setup helper.
+    StereoUnavailable = 20,
+    UnsupportedSpeakerName = 21,
+    InvalidInstallDirectory = 22,
+    IncompleteApo = 23,
+    RuntimeDownload = 24,
+    RuntimeInstall = 25,
+    ApoRegistration = 26,
+    EndpointBinding = 27,
+    AudioRestart = 28,
+    EndpointRollback = 29
+}
+
 public sealed record SpeakerEqualizerState(
     SpeakerEqualizerAvailability Availability,
     SpeakerEqualizerProfile Profile,
     string? Revision = null)
 {
+    public SpeakerEqualizerSetupFailure? SetupFailure { get; init; }
+    public int? SetupExitCode { get; init; }
+
     public static SpeakerEqualizerState Unavailable(SpeakerEqualizerAvailability availability) =>
         new(availability, SpeakerEqualizerProfile.Flat);
+
+    public static SpeakerEqualizerState SetupFailed(SpeakerEqualizerSetupFailure reason, int? exitCode = null) =>
+        Unavailable(SpeakerEqualizerAvailability.SetupFailed) with { SetupFailure = reason, SetupExitCode = exitCode };
 }
 
 public interface ISpeakerEqualizer

@@ -33,10 +33,12 @@ public sealed class EqualizerApoController : ISpeakerEqualizer
                 return SpeakerEqualizerState.Unavailable(SpeakerEqualizerAvailability.NoStereoOutput);
 
             var result = _setup.Run(id);
-            if (result != SpeakerEqualizerAvailability.Ready)
-                return SpeakerEqualizerState.Unavailable(result);
+            if (result.Availability != SpeakerEqualizerAvailability.Ready)
+                return result;
 
             state = Read(endpoint);
+            if (state.Availability is SpeakerEqualizerAvailability.ApoNotInstalled or SpeakerEqualizerAvailability.ApoNotEnabledForOutput)
+                return SpeakerEqualizerState.SetupFailed(SpeakerEqualizerSetupFailure.Verification);
         }
 
         if (state.Availability != SpeakerEqualizerAvailability.Ready || state.Revision is null)

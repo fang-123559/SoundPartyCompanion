@@ -74,6 +74,16 @@ const
   ServiceStopped = 1;
   ServiceStopPending = 3;
   ServiceRunning = 4;
+  ExitStereoUnavailable = 20;
+  ExitUnsupportedSpeakerName = 21;
+  ExitInvalidInstallDirectory = 22;
+  ExitIncompleteApo = 23;
+  ExitRuntimeDownload = 24;
+  ExitRuntimeInstall = 25;
+  ExitApoRegistration = 26;
+  ExitEndpointBinding = 27;
+  ExitAudioRestart = 28;
+  ExitEndpointRollback = 29;
 
 type
   TAudioServiceStatus = record
@@ -104,7 +114,7 @@ var
 
 function FreshInstall: Boolean;
 begin
-  Result := InstallApo;
+  Result := InstallApo and (SetupResult = 0);
 end;
 
 function ChooseInstallDirectory(Param: String): String;
@@ -128,30 +138,33 @@ begin
   Result := True;
 end;
 
-function IsStereoSpeaker(Id: String): Boolean;
+function ValidateStereoSpeaker(Id: String): Integer;
 var
   Key, Name: String;
   State: Cardinal;
   Format: AnsiString;
 begin
-  Result := False;
+  Result := ExitStereoUnavailable;
   if not IsGuid(Id) then Exit;
   Key := RenderKey + Id;
   if not RegQueryDWordValue(HKLM64, Key, 'DeviceState', State) then Exit;
   if (State and 15) <> 1 then Exit;
-  if not RegQueryStringValue(HKLM64, Key + '\Properties', DeviceName, Name) then Exit;
-  Name := Lowercase(Trim(Name));
-  if (Name <> 'xiaomi蓝牙音箱pro') and (Name <> '小米蓝牙音箱pro') then Exit;
   if not RegQueryBinaryValue(HKLM64, Key + '\Properties', DeviceFormat, Format) then Exit;
   if Length(Format) < 26 then Exit;
   { DeviceFormat has an eight-byte property header followed by WAVEFORMATEX. }
-  Result := (Ord(Format[11]) = 2) and (Ord(Format[12]) = 0);
+  if (Ord(Format[11]) <> 2) or (Ord(Format[12]) <> 0) then Exit;
+  Result := ExitUnsupportedSpeakerName;
+  if not RegQueryStringValue(HKLM64, Key + '\Properties', DeviceName, Name) then Exit;
+  Name := Lowercase(Trim(Name));
+  StringChangeEx(Name, ' ', '', True);
+  if (Name = 'xiaomi蓝牙音箱pro') or (Name = '小米蓝牙音箱pro') or
+     (Name = 'xiaomisoundparty') then Result := 0;
 end;
 
 function InitializeSetup: Boolean;
 begin
   Target := Uppercase(ExpandConstant('{param:SPCENDPOINT|}'));
-  Result := IsStereoSpeaker(Target);
+  Result := IsGuid(Target);
   InstallApo := not RegValueExists(HKLM64, ApoKey, 'InstallPath') and
                 not RegValueExists(HKLM64, ApoKey, 'ConfigPath') and
                 not RegKeyExists(HKLM64, PostClassKey);
@@ -170,18 +183,15 @@ begin
     FileExists(ExpandConstant('{sys}\vcruntime140_1.dll'));
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function CheckPrerequisites: Integer;
 var
   ConfigPath, ServerPath, VcRuntime: String;
   Code: Integer;
 begin
-  Result := '';
-  if not IsStereoSpeaker(Target) then begin
-    Result := 'The selected stereo speaker is no longer available.';
-    Exit;
-  end;
+  Result := ValidateStereoSpeaker(Target);
+  if Result <> 0 then Exit;
   if CompareText(ExpandConstant('{app}'), ChooseInstallDirectory('')) <> 0 then begin
-    Result := 'The Equalizer APO installation path is fixed.';
+    Result := ExitInvalidInstallDirectory;
     Exit;
   end;
   if not InstallApo then begin
@@ -189,19 +199,37 @@ begin
        not RegQueryStringValue(HKLM64, PostClassKey, '', ServerPath) or
        not FileExists(AddBackslash(ConfigPath) + 'config.txt') or
        not FileExists(ServerPath) then
-      Result := 'The existing Equalizer APO installation is incomplete.';
+      Result := ExitIncompleteApo;
   end else if not HasVcRuntime then begin
     try
       VcRuntime := 'VC_redist.x64.exe';
       DownloadTemporaryFile(VcRuntimeUrl, VcRuntime, VcRuntimeHash, nil);
+    except
+      Log(GetExceptionMessage);
+      Result := ExitRuntimeDownload;
+      Exit;
+    end;
+    try
       if not Exec(AddBackslash(ExpandConstant('{tmp}')) + VcRuntime, '/install /quiet /norestart',
                   ExpandConstant('{sys}'), SW_HIDE, ewWaitUntilTerminated, Code) or
          ((Code <> 0) and (Code <> 3010)) or not HasVcRuntime then
-        Result := 'The Microsoft Visual C++ runtime could not be installed.';
+        Result := ExitRuntimeInstall;
     except
-      Result := 'The Microsoft Visual C++ runtime could not be downloaded or verified.';
+      Log(GetExceptionMessage);
+      Result := ExitRuntimeInstall;
     end;
   end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  SetupResult := CheckPrerequisites;
+  if SetupResult <> 0 then begin
+    { Inno only reports custom codes on completion. Complete without copying files,
+      creating an uninstaller, or touching audio settings. Use an existing directory. }
+    WizardForm.DirEdit.Text := ExpandConstant('{commonpf64}');
+  end;
+  Result := '';
 end;
 
 procedure Require(Succeeded: Boolean; Message: String);
@@ -299,7 +327,6 @@ var
   PriorDisabled: Cardinal;
   HasDisabled, AddedSfxMode, AddedMfxMode, NewChild, AlreadyPostMix, ChangingPair, Recovered: Boolean;
 begin
-  Require(IsStereoSpeaker(Target), 'The selected stereo speaker is no longer available.');
   Key := RenderKey + Target + '\FxProperties';
   Child := ApoKey + '\Child APOs\' + Target;
   Backup := BindingRoot + '\' + Target;
@@ -366,7 +393,10 @@ begin
         Require(RegWriteDWordValue(HKLM64, Backup, 'PriorDisabledEffects', PriorDisabled),
                 'Could not save the previous enhancement setting.');
     end;
-    Require(RestartAudio, 'Windows Audio could not be restarted.');
+    if not RestartAudio then begin
+      SetupResult := ExitAudioRestart;
+      RaiseException('Windows Audio could not be restarted.');
+    end;
   except
     Recovered := True;
     if ChangingPair then
@@ -387,9 +417,10 @@ begin
     RestartAudio;
     if not Recovered then begin
       RegistrationStarted := False;
+      SetupResult := ExitEndpointRollback;
       RaiseException('Could not roll back the endpoint effects. The backup has been retained.');
     end;
-    RaiseException('Could not configure the stereo output.');
+    RaiseException(GetExceptionMessage);
   end;
 end;
 
@@ -438,12 +469,18 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep <> ssPostInstall then Exit;
+  if (CurStep <> ssPostInstall) or (SetupResult <> 0) then Exit;
   try
-    if InstallApo then RegisterOwnedApo;
+    if InstallApo then begin
+      SetupResult := ExitApoRegistration;
+      RegisterOwnedApo;
+    end;
+    SetupResult := ValidateStereoSpeaker(Target);
+    Require(SetupResult = 0, 'The selected stereo speaker is no longer available.');
+    SetupResult := ExitEndpointBinding;
     BindEndpoint;
+    SetupResult := 0;
   except
-    SetupResult := 10;
     Log(GetExceptionMessage);
     if RegistrationStarted then begin
       RemoveOwnedRegistration(ProtectionChanged);

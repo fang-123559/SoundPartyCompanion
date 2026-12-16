@@ -78,11 +78,31 @@ public sealed class EqualizerViewModel : INotifyPropertyChanged
         SpeakerEqualizerAvailability.ApoNotInstalled => "首次启用需要安装 Equalizer APO",
         SpeakerEqualizerAvailability.ApoNotEnabledForOutput => "首次启用需要为音箱配置音频处理",
         SpeakerEqualizerAvailability.SetupCancelled => "已取消授权，可以再次启用",
-        SpeakerEqualizerAvailability.SetupFailed => "均衡器设置失败。确认音箱已连接后重试",
+        SpeakerEqualizerAvailability.SetupFailed => SetupFailureMessage,
         SpeakerEqualizerAvailability.SetupNotBundled => "请用带均衡器的组件安装包安装后再启用",
         SpeakerEqualizerAvailability.ConfigurationReadOnly => "没有写入 Equalizer APO 配置的权限",
         SpeakerEqualizerAvailability.ConfigurationChanged => "配置已在外部更改，请收起并重新打开均衡器",
         _ => "无法读写 Equalizer APO 配置"
+    };
+
+    private string SetupFailureMessage => _state.SetupFailure switch
+    {
+        SpeakerEqualizerSetupFailure.Launch => "无法启动内置的均衡器安装程序，请重新安装组件",
+        SpeakerEqualizerSetupFailure.AccessDenied => "Windows 拒绝启动均衡器安装程序，请检查管理员权限",
+        SpeakerEqualizerSetupFailure.RestartRequired => "Windows 需要重启才能继续设置均衡器",
+        SpeakerEqualizerSetupFailure.StereoUnavailable => "找不到可用的小米音箱立体声输出，请重连音箱后重试",
+        SpeakerEqualizerSetupFailure.UnsupportedSpeakerName => "均衡器安装程序无法识别立体声设备名称",
+        SpeakerEqualizerSetupFailure.InvalidInstallDirectory => "均衡器安装目录与预期位置不一致",
+        SpeakerEqualizerSetupFailure.IncompleteApo => "已有 Equalizer APO 安装不完整，缺少配置文件或音频处理模块",
+        SpeakerEqualizerSetupFailure.RuntimeDownload => "无法下载或校验 Microsoft Visual C++ 运行库，请检查网络后重试",
+        SpeakerEqualizerSetupFailure.RuntimeInstall => "Microsoft Visual C++ 运行库安装失败",
+        SpeakerEqualizerSetupFailure.ApoRegistration => "Equalizer APO 无法注册到 Windows 音频系统",
+        SpeakerEqualizerSetupFailure.EndpointBinding => "无法将 Equalizer APO 绑定到音箱的立体声输出",
+        SpeakerEqualizerSetupFailure.AudioRestart => "Windows 音频服务重启失败，请重启电脑后重试",
+        SpeakerEqualizerSetupFailure.EndpointRollback => "音箱音效绑定失败，原配置未能完全恢复，请反馈此提示",
+        SpeakerEqualizerSetupFailure.Verification => "安装结束后未检测到可用的 APO 绑定",
+        _ when _state.SetupExitCode is { } code => $"均衡器安装程序未完成（退出代码 {code}）",
+        _ => "均衡器安装程序未完成"
     };
 
     internal void SetEndpoint(AudioEndpointDescriptor? endpoint)
@@ -121,7 +141,10 @@ public sealed class EqualizerViewModel : INotifyPropertyChanged
         finally
         {
             _setupInProgress = false;
-            if (!IsOpen || !string.Equals(startingId, _endpoint?.EndpointId, StringComparison.OrdinalIgnoreCase))
+            var endpointChanged = !string.Equals(startingId, _endpoint?.EndpointId, StringComparison.OrdinalIgnoreCase);
+            var showFailureWhileDisconnected =
+                _endpoint is null && _state.Availability == SpeakerEqualizerAvailability.SetupFailed;
+            if (!IsOpen || (endpointChanged && !showFailureWhileDisconnected))
                 Refresh();
         }
     }
