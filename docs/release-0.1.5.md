@@ -7,8 +7,9 @@
 
 ## 下载
 
-- [Windows x64 完整安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-Setup-0.1.5-win-x64.exe)
-- [Windows x64 ZIP，含使用说明](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-0.1.5-Windows-x64.zip)
+- [GitHub Windows x64 完整安装包（推荐）](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-Setup-0.1.5-win-x64.exe)
+- [GitHub Windows x64 ZIP，含使用说明](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-0.1.5-Windows-x64.zip)
+- [夸克网盘 ZIP 镜像](https://pan.quark.cn/s/7cfcb3ac2c40?pwd=xcjw)（提取码 `xcjw`）
 - [安装包 SHA-256](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-Setup-0.1.5-win-x64.exe.sha256) · [打包报告](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/packaging-report-0.1.5.json) · [Equalizer APO 对应源码](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/EqualizerAPO-1.4.2-corresponding-source.zip)
 
 ## 安装与使用

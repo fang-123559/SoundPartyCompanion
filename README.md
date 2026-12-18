@@ -4,6 +4,8 @@
 
 **推荐下载 v0.1.5** · [Windows x64 完整安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-Setup-0.1.5-win-x64.exe) · [ZIP 分发包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-0.1.5-Windows-x64.zip) · [SHA-256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-Setup-0.1.5-win-x64.exe.sha256) · [发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.5)
 
+也可下载 [夸克网盘 ZIP 镜像](https://pan.quark.cn/s/7cfcb3ac2c40?pwd=xcjw)（提取码 `xcjw`）。
+
 ### 产品演示
 
 36 秒横屏宣传片《听见留白》展示小米蓝牙音箱 Pro 在 Windows 桌面上的电量、音量调节、媒体播放和连接状态。
