@@ -2,7 +2,7 @@
 
 非官方、仅本地运行的 Windows 11 x64 桌面音箱伴侣。适用设备：`Xiaomi蓝牙音箱Pro`；设计参考 `MDZ-39-DB / Xiaomi Sound Party`。
 
-**推荐下载 v0.1.4** · [Windows x64 完整安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe) · [夸克网盘 ZIP 含使用说明](https://pan.quark.cn/s/66682266f051) · [GitHub 安装与验收 ZIP](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-0.1.4-Windows-x64.zip) · [SHA‑256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/SoundPartyCompanion-Setup-0.1.4-win-x64.exe.sha256) · [发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.4)
+**推荐下载 v0.1.5** · [Windows x64 完整安装包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-Setup-0.1.5-win-x64.exe) · [ZIP 分发包](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-0.1.5-Windows-x64.zip) · [SHA-256 校验文件](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/SoundPartyCompanion-Setup-0.1.5-win-x64.exe.sha256) · [发布说明](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.5)
 
 ### 产品演示
 
@@ -18,7 +18,9 @@
 | --- | --- |
 | <img src="docs/screenshots/widget-compact.png" width="300" alt="小米音箱重连时的紧凑卡片，音量显示为两条短横线"> | <img src="docs/screenshots/widget-expanded.png" width="330" alt="展开面板显示 A2DP 立体声输出，当前音量为 12%"> |
 
-`v0.1.4` 新增十段均衡器，带「低音增强」「人声清晰」预设和适配深色面板的细圆角滚动条。播放状态读取出错时，组件继续检查其他会话。即使歌名或歌手读取超时，也会保留选中会话的可用媒体按钮。
+`v0.1.5` 修复均衡器首次启用时无法识别英文设备名 `Xiaomi Sound Party` 的问题。设置失败时，面板会显示具体原因或安装程序退出代码。
+
+十段均衡器带「低音增强」「人声清晰」预设和适配深色面板的细圆角滚动条。读取播放状态出错时，组件继续检查其他会话。歌名或歌手读取超时后，仍保留选中会话的可用媒体按钮。
 
 安装包自带 .NET 10 运行库和 Equalizer APO 1.4.2。升级时会保留五段测试版已有的 EQ 增益和启用状态，新增频段从 `0 dB` 开始。
 
@@ -31,10 +33,10 @@
 
 豆包对话和豆包工作是已实测的示例，可查看[导入说明及实测反馈](https://github.com/fang-123559/Sound-Party-Companion-AI-Agent-download#豆包工作)。
 
-下载 ZIP 后请先完整解压。夸克网盘的社媒分发版附有《更新与使用说明》和安装包校验文件。GitHub 的安装与验收 ZIP 附有验收说明、十频段测试音和安装包校验文件。
+下载 ZIP 后请先完整解压。ZIP 包含完整安装包、《更新与使用说明》和 Equalizer APO 对应源码。覆盖安装前从托盘退出旧版，原有设置会保留。
 
 1. 在 Windows“设置 → 蓝牙和设备”配对音箱，并保持蓝牙开启。
-2. 从上方选择 GitHub 安装包或夸克网盘 ZIP，用 GitHub 发布页提供的同版 SHA‑256 文件核对 `v0.1.4` 安装包。[打包报告](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.4/packaging-report-0.1.4.json)记录源码提交及构建环境。
+2. 从上方选择完整安装包或 ZIP，用 GitHub 发布页提供的同版 SHA-256 文件核对安装包。源码提交及构建环境见 [v0.1.5 打包报告](https://github.com/fang-123559/SoundPartyCompanion/releases/download/v0.1.5/packaging-report-0.1.5.json)。
 3. 运行安装包。默认安装到当前用户的 `%LocalAppData%\Programs\SoundPartyCompanion`，无需管理员权限，也无需另装 .NET。
 4. 从开始菜单打开 Sound Party Companion。组件区分“已配对但离线”“已连接”和“当前输出”；点击卡片展开音量、静音和可用媒体控制。
 5. 托盘菜单可显示/隐藏、打开设置、导出诊断和退出。首次使用默认启用登录启动，可在设置关闭；`Alt+F4` 隐藏到托盘。
@@ -45,6 +47,7 @@
 1. 连接小米音箱，将它设为当前立体声输出。展开组件，打开「均衡器」，点击「启用均衡器」。
 2. 需要设置时，在 Windows 授权提示中点一次「是」。组件使用安装包内的 Equalizer APO 自动安装或复用引擎，并绑定音箱。缺少 Visual C++ 运行库时会自动联网获取。
 3. 显示「已启用 · 仅此音箱」后，调整频段或选择预设，再点「应用」。设置作用于当前 Windows 电脑发往音箱的立体声输出。
+4. 如果启用失败，请截图保留均衡器面板的完整提示和退出代码，并一并反馈 Windows 当前输出设备的名称。
 
 安装包未签名，Windows 可能显示 SmartScreen 提示。SHA256 校验内容完整性，不代表发布者身份认证。
 
@@ -52,7 +55,7 @@
 
 ### 双击安装包没有反应
 
-1. 确认安装包来自本项目发布页或上方的网盘链接，且 SHA256 与该版本的校验文件一致。
+1. 核对安装包的 SHA-256 与项目发布页提供的同版本校验文件一致。
 2. 右键安装包，打开 **属性 → 常规**。若底部「安全」提示右侧有 **解除锁定**，勾选后点 **应用 → 确定**，再双击安装包。这一步只移除该文件的下载标记。
 3. 如果没有这个选项，或重试后仍未弹出安装向导，请查看 **Windows 安全中心 → 病毒和威胁防护 → 保护历史记录**。反馈时附上 Windows 版本和出现的提示。
 
@@ -100,7 +103,7 @@ flowchart LR
 
 ## 文档与许可
 
-- [更新日志](./CHANGELOG.md) · [v0.1.4 发布说明](./docs/release-0.1.4.md) · [十段均衡器验收](./docs/desktop-eq-acceptance.md)
+- [更新日志](./CHANGELOG.md) · [v0.1.5 发布说明](./docs/release-0.1.5.md) · [v0.1.4 十段均衡器验收](./docs/desktop-eq-acceptance.md)
 - [产品说明](./PRD.md) · [技术规格](./SPEC.md)
 - [界面与交互](./DESIGN.md) · [版本与功能范围](./PLAN.md)
 - [MIT LICENSE](./LICENSE) · [第三方声明](./THIRD-PARTY-NOTICES.md)

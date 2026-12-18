@@ -31,8 +31,8 @@ jobs:
           name: SoundPartyCompanion-win-x64
           if-no-files-found: error
           path: |
-            artifacts/installer/SoundPartyCompanion-Setup-0.1.4-win-x64.exe
-            artifacts/installer/SoundPartyCompanion-Setup-0.1.4-win-x64.exe.sha256
-            artifacts/installer/packaging-report-0.1.4.json
+            artifacts/installer/SoundPartyCompanion-Setup-0.1.5-win-x64.exe
+            artifacts/installer/SoundPartyCompanion-Setup-0.1.5-win-x64.exe.sha256
+            artifacts/installer/packaging-report-0.1.5.json
             artifacts/installer/EqualizerAPO-1.4.2-corresponding-source.zip
             artifacts/test-results/*.trx

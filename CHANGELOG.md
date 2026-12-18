@@ -1,11 +1,17 @@
 # 更新日志
 
+## 0.1.5 — 2026-12-18
+
+- 修复均衡器首次启用时无法识别英文设备名 `Xiaomi Sound Party` 的问题，已通过实机复测。
+- 均衡器设置失败时显示具体原因，例如立体声输出不可用、运行库安装失败或 APO 绑定失败。其他错误会显示安装程序退出代码。
+- [发布说明与下载](./docs/release-0.1.5.md)
+
 ## 0.1.4 — 2026-12-14
 
 - 新增十段均衡器和「低音增强」「人声清晰」预设，展开面板使用细圆角滚动条。
 - 完整安装包自带 Equalizer APO 1.4.2。首次启用可自动安装并绑定音箱，已有可用 APO 时会复用。升级保留五段测试版的设置。
 - 改善 Windows 媒体会话恢复，单个会话读错时继续检查其他会话。标题或艺术家读取超时时保留可用媒体按钮。
-- [发布说明](./docs/release-0.1.4.md) · [Windows 安装包、校验文件和 APO 对应源码](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.4) · [夸克网盘社媒分发版 ZIP](https://pan.quark.cn/s/66682266f051)
+- [发布说明](./docs/release-0.1.4.md) · [Windows 安装包、校验文件和 APO 对应源码](https://github.com/fang-123559/SoundPartyCompanion/releases/tag/v0.1.4)
 
 ## 0.1.3 — 2026-11-23
 
